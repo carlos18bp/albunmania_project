@@ -29,6 +29,7 @@
  */
 
 @import "tailwindcss";
+@import "tw-animate-css";
 
 /* Class-based dark mode: any element inside `.dark` gets dark variants. */
 @custom-variant dark (&:where(.dark, .dark *));
