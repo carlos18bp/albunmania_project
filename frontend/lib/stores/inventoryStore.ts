@@ -8,6 +8,7 @@ export type InventoryEntry = {
   id?: number;
   sticker: number;
   count: number;
+  wanted?: boolean;
   is_pasted?: boolean;
   is_repeated?: boolean;
   updated_at?: string;
@@ -18,12 +19,16 @@ const SYNC_DEBOUNCE_MS = 2000;
 type InventoryState = {
   entries: Record<number, InventoryEntry>;
   pending: Record<number, number>;
+  wishlist: Record<number, boolean>;
   loaded: boolean;
+  wishlistLoaded: boolean;
   isSyncing: boolean;
   syncError: string | null;
   _timer: ReturnType<typeof setTimeout> | null;
 
   fetch: (albumSlug?: string) => Promise<void>;
+  fetchWishlist: (albumSlug?: string) => Promise<InventoryEntry[]>;
+  toggleWishlist: (stickerId: number, wanted: boolean) => Promise<void>;
   tap: (stickerId: number) => void;
   longPressReset: (stickerId: number) => void;
   flush: () => Promise<void>;
@@ -33,7 +38,9 @@ type InventoryState = {
 export const useInventoryStore = create<InventoryState>((set, get) => ({
   entries: {},
   pending: {},
+  wishlist: {},
   loaded: false,
+  wishlistLoaded: false,
   isSyncing: false,
   syncError: null,
   _timer: null,
@@ -44,8 +51,38 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
     const res = await api.get('inventory/', { params });
     const list: InventoryEntry[] = res.data?.results ?? res.data ?? [];
     const map: Record<number, InventoryEntry> = {};
-    for (const entry of list) map[entry.sticker] = entry;
-    set({ entries: map, loaded: true });
+    const wishMap: Record<number, boolean> = { ...get().wishlist };
+    for (const entry of list) {
+      map[entry.sticker] = entry;
+      if (entry.wanted) wishMap[entry.sticker] = true;
+    }
+    set({ entries: map, wishlist: wishMap, loaded: true });
+  },
+
+  fetchWishlist: async (albumSlug) => {
+    const params: Record<string, string> = {};
+    if (albumSlug) params.album_slug = albumSlug;
+    const res = await api.get('inventory/wishlist/', { params });
+    const list: InventoryEntry[] = res.data?.results ?? res.data ?? [];
+    const wishMap: Record<number, boolean> = {};
+    for (const entry of list) wishMap[entry.sticker] = true;
+    set({ wishlist: wishMap, wishlistLoaded: true });
+    return list;
+  },
+
+  toggleWishlist: async (stickerId, wanted) => {
+    const prev = get().wishlist[stickerId] ?? false;
+    set((state) => ({
+      wishlist: { ...state.wishlist, [stickerId]: wanted },
+    }));
+    try {
+      await api.post('inventory/wishlist/toggle/', { sticker: stickerId, wanted });
+    } catch (err) {
+      set((state) => ({
+        wishlist: { ...state.wishlist, [stickerId]: prev },
+      }));
+      throw err;
+    }
   },
 
   tap: (stickerId) => {
@@ -103,6 +140,15 @@ export const useInventoryStore = create<InventoryState>((set, get) => ({
   clear: () => {
     const state = get();
     if (state._timer) clearTimeout(state._timer);
-    set({ entries: {}, pending: {}, loaded: false, isSyncing: false, syncError: null, _timer: null });
+    set({
+      entries: {},
+      pending: {},
+      wishlist: {},
+      loaded: false,
+      wishlistLoaded: false,
+      isSyncing: false,
+      syncError: null,
+      _timer: null,
+    });
   },
 }));

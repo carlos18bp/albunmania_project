@@ -1,9 +1,9 @@
 """Album catalogue + sticker search endpoints."""
-from django.db.models import Q
+from django.db.models import Count, Q
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from albunmania_app.models import Album, Profile, Sticker, UserSticker
@@ -158,6 +158,58 @@ def sticker_list(request, slug: str):
     paginator = StickerPagination()
     page = paginator.paginate_queryset(qs, request)
     return paginator.get_paginated_response(StickerSerializer(page, many=True).data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def album_progress(request, slug: str):
+    """Per-team and overall progress for the authenticated user's album.
+
+    Returns:
+      {
+        "overall": {"owned": int, "total": int, "pct": float},
+        "by_team": [{"team": str, "owned": int, "total": int, "pct": float}, ...]
+      }
+
+    "Owned" counts every distinct sticker with UserSticker.count >= 1.
+    "By_team" is sorted alphabetically by team.
+    """
+    try:
+        album = Album.objects.get(slug=slug, is_active=True)
+    except Album.DoesNotExist:
+        return Response({'error': 'album_not_found'}, status=status.HTTP_404_NOT_FOUND)
+
+    totals_by_team = dict(
+        Sticker.objects.filter(album=album)
+        .values('team')
+        .annotate(total=Count('id'))
+        .values_list('team', 'total')
+    )
+    owned_by_team = dict(
+        UserSticker.objects.filter(
+            user=request.user, sticker__album=album, count__gte=1,
+        )
+        .values('sticker__team')
+        .annotate(owned=Count('sticker_id'))
+        .values_list('sticker__team', 'owned')
+    )
+
+    by_team = []
+    for team in sorted(totals_by_team.keys()):
+        total = totals_by_team[team]
+        owned = owned_by_team.get(team, 0)
+        pct = round((owned / total) * 100, 1) if total else 0.0
+        by_team.append({'team': team, 'owned': owned, 'total': total, 'pct': pct})
+
+    total_all = sum(totals_by_team.values())
+    owned_all = sum(owned_by_team.values())
+    overall = {
+        'owned': owned_all,
+        'total': total_all,
+        'pct': round((owned_all / total_all) * 100, 1) if total_all else 0.0,
+    }
+
+    return Response({'overall': overall, 'by_team': by_team})
 
 
 @api_view(['GET'])

@@ -4,7 +4,7 @@ from __future__ import annotations
 from django.db.models import Q
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from albunmania_app.models import Profile, User
@@ -17,7 +17,7 @@ def _display_name(user) -> str:
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def collectors_map(request):
     """Collectors with an approximate location, for the "Mapa de Coleccionistas".
 
@@ -28,7 +28,8 @@ def collectors_map(request):
 
     Privacy: only the *approximate* lat/lng stored on the Profile are exposed
     (already coarse-grained); never an exact device position. The requester is
-    excluded from the result.
+    excluded from the result when authenticated. Anonymous requests get the
+    same public payload (no PII beyond display_name + coarse location).
     """
     try:
         limit = max(1, min(int(request.query_params.get('limit', 100)), 300))
@@ -38,10 +39,11 @@ def collectors_map(request):
     qs = (
         Profile.objects.select_related('user')
         .filter(user__role=User.Role.COLLECTOR.value)
-        .exclude(user_id=request.user.id)
         .exclude(lat_approx__isnull=True)
         .exclude(lng_approx__isnull=True)
     )
+    if request.user.is_authenticated:
+        qs = qs.exclude(user_id=request.user.id)
 
     album_id_param = request.query_params.get('album_id')
     if album_id_param:
