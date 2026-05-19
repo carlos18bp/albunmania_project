@@ -24,14 +24,16 @@ export default function SponsorHeaderBand() {
     >
       <div className="max-w-6xl mx-auto px-6 py-1.5 flex items-center justify-end gap-2 text-xs text-muted-foreground">
         <span>Presentado por</span>
-        <Image
-          src={sponsor.logo_url}
-          alt={sponsor.brand_name}
-          width={64}
-          height={20}
-          className="h-4 w-auto"
-          unoptimized
-        />
+        <div className="relative h-4 w-20">
+          <Image
+            src={sponsor.logo_url}
+            alt={sponsor.brand_name}
+            fill
+            sizes="80px"
+            style={{ objectFit: 'contain' }}
+            unoptimized
+          />
+        </div>
       </div>
     </div>
   );
