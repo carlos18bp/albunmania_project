@@ -65,6 +65,60 @@ def inventory_bulk_sync(request):
     )
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def inventory_wishlist(request):
+    """Return the user's wishlist (UserSticker rows with `wanted=True`).
+
+    Query params:
+      album_slug — only return wishlist entries for stickers in this album.
+    """
+    qs = (
+        UserSticker.objects.filter(user=request.user, wanted=True)
+        .select_related('sticker')
+        .order_by('sticker__number')
+    )
+
+    album_slug = request.query_params.get('album_slug')
+    if album_slug:
+        qs = qs.filter(sticker__album__slug=album_slug)
+
+    return Response(InventoryItemSerializer(qs, many=True).data)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def inventory_wishlist_toggle(request):
+    """Mark / unmark a sticker as wanted.
+
+    Body: {"sticker": 123, "wanted": true|false}
+
+    Upserts the (user, sticker) UserSticker row; preserves the `count`
+    value if it already exists, defaults to 0 otherwise.
+    """
+    sticker_id = request.data.get('sticker')
+    wanted = request.data.get('wanted')
+    if not isinstance(sticker_id, int) or sticker_id < 1:
+        return Response({'error': 'sticker_id_required'}, status=status.HTTP_400_BAD_REQUEST)
+    if not isinstance(wanted, bool):
+        return Response({'error': 'wanted_must_be_bool'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if not Sticker.objects.filter(id=sticker_id).exists():
+        return Response({'error': 'sticker_not_found'}, status=status.HTTP_404_NOT_FOUND)
+
+    with transaction.atomic():
+        entry, _ = UserSticker.objects.select_for_update().get_or_create(
+            user=request.user,
+            sticker_id=sticker_id,
+            defaults={'count': 0, 'wanted': wanted},
+        )
+        if entry.wanted != wanted:
+            entry.wanted = wanted
+            entry.save(update_fields=['wanted', 'updated_at'])
+
+    return Response(InventoryItemSerializer(entry).data)
+
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def inventory_tap(request):

@@ -64,7 +64,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('\n--- Merchant subscription payments ---'))
         self._seed_merchant_payments()
 
-        self.stdout.write(self.style.SUCCESS('\n--- Ad impressions + clicks (Bavaria campaign) ---'))
+        self.stdout.write(self.style.SUCCESS('\n--- Ad impressions + clicks (Refresconia campaign) ---'))
         self._seed_ad_impressions()
 
         self.stdout.write(self.style.SUCCESS('\n--- Push subscriptions (1 per collector, non-routable) ---'))
@@ -147,12 +147,12 @@ class Command(BaseCommand):
 
     def _seed_sponsor(self) -> None:
         Sponsor.objects.update_or_create(
-            brand_name='Coca-Cola',
+            brand_name='Mundialitos',
             defaults={
-                'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Coca-Cola_logo.svg/240px-Coca-Cola_logo.svg.png',
-                'primary_color': '#F40000',
-                'secondary_color': '#FFFFFF',
-                'message_text': 'Patrocinador oficial del intercambio',
+                'logo_url': '/sponsors/mundialitos.svg',
+                'primary_color': '#0066CC',
+                'secondary_color': '#FFD400',
+                'message_text': 'Tu álbum vive aquí',
                 'active_from': timezone.now() - timedelta(days=1),
                 'active_until': timezone.now() + timedelta(days=120),
                 'contract_amount': Decimal('250000000'),
@@ -165,7 +165,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING('  · skipped: no admin user'))
             return
         campaign, _ = AdCampaign.objects.update_or_create(
-            advertiser_name='Bavaria',
+            advertiser_name='Refresconia',
             defaults={
                 'impressions_purchased': 100000,
                 'cpm_rate_cop': Decimal('15000'),
@@ -179,10 +179,10 @@ class Command(BaseCommand):
         )
         AdCreative.objects.update_or_create(
             campaign=campaign,
-            click_url='https://example.com/bavaria',
+            click_url='https://example.com/refresconia',
             defaults={
-                'image_url': 'https://placehold.co/1200x300/0a0a0a/fff?text=Bavaria+Mundial+26',
-                'headline': 'Bavaria · Mundial 26',
+                'image_url': 'https://placehold.co/1200x300/0a0a0a/fff?text=Refresconia+Cromos+26',
+                'headline': 'Refresconia · Mundial 26',
                 'body': 'Refresca el partido.',
                 'weight': 1,
                 'is_active': True,
@@ -340,9 +340,9 @@ class Command(BaseCommand):
             )
 
     def _seed_ad_impressions(self) -> None:
-        creative = AdCreative.objects.filter(headline='Bavaria · Mundial 26').first()
+        creative = AdCreative.objects.filter(headline='Refresconia · Mundial 26').first()
         if not creative:
-            self.stdout.write(self.style.WARNING('  · skipped: no Bavaria creative'))
+            self.stdout.write(self.style.WARNING('  · skipped: no Refresconia creative'))
             return
         collectors = list(User.objects.filter(role=User.Role.COLLECTOR.value))
         if not collectors:

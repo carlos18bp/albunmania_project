@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" preserveAspectRatio="xMidYMid meet" role="img" aria-label="AlbumStar">
+  <rect x="0" y="0" width="240" height="80" rx="12" fill="#FFFFFF"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <path d="M32 14 L37 30 L54 30 L40 40 L46 56 L32 46 L18 56 L24 40 L10 30 L27 30 Z" fill="#F59E0B"/>
+    <text x="68" y="40" font-size="22" font-weight="800" letter-spacing="-0.5" fill="#0F172A">AlbumStar</text>
+    <text x="68" y="58" font-size="10" font-weight="600" fill="#475569" letter-spacing="2">COLECCIONA TODO</text>
+  </g>
+</svg>

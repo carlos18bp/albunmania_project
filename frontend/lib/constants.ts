@@ -11,6 +11,9 @@ export const ROUTES = {
   PROFILE_ME: '/profile/me',
   NOTIFICATIONS: '/notificaciones',
   COLLECTORS_MAP: '/mapa',
+  CATALOG: '/catalog/mundial-26',
+  WISHLIST: '/wishlist',
+  MY_ALBUM: '/mi-album',
 } as const;
 
 export const API_ENDPOINTS = {

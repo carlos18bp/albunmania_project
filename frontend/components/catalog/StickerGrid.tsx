@@ -6,9 +6,10 @@ import StickerCard from './StickerCard';
 type Props = {
   stickers: Sticker[];
   isLoading?: boolean;
+  readonly?: boolean;
 };
 
-export default function StickerGrid({ stickers, isLoading }: Props) {
+export default function StickerGrid({ stickers, isLoading, readonly = false }: Props) {
   if (isLoading) {
     return (
       <div data-testid="sticker-grid-loading" className="grid grid-cols-3 gap-3 md:grid-cols-5 lg:grid-cols-7">
@@ -33,7 +34,7 @@ export default function StickerGrid({ stickers, isLoading }: Props) {
       className="grid grid-cols-3 gap-3 md:grid-cols-5 lg:grid-cols-7"
     >
       {stickers.map((s) => (
-        <StickerCard key={s.id} sticker={s} />
+        <StickerCard key={s.id} sticker={s} readonly={readonly} />
       ))}
     </div>
   );

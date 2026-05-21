@@ -52,14 +52,16 @@ export default function SponsorSplash({ durationMs = 1800 }: Props) {
       {sponsor ? (
         <div className="flex flex-col items-center gap-3">
           <p className="text-xs uppercase opacity-80">Presentado por</p>
-          <Image
-            src={sponsor.logo_url}
-            alt={sponsor.brand_name}
-            width={160}
-            height={60}
-            className="h-14 w-auto"
-            unoptimized
-          />
+          <div className="relative h-16 w-56">
+            <Image
+              src={sponsor.logo_url}
+              alt={sponsor.brand_name}
+              fill
+              sizes="224px"
+              style={{ objectFit: 'contain' }}
+              unoptimized
+            />
+          </div>
           {sponsor.message_text && (
             <p className="text-sm opacity-90 max-w-md text-center">{sponsor.message_text}</p>
           )}

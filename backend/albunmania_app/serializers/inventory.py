@@ -14,7 +14,7 @@ class InventoryItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserSticker
-        fields = ['id', 'sticker', 'count', 'is_pasted', 'is_repeated', 'updated_at']
+        fields = ['id', 'sticker', 'count', 'wanted', 'is_pasted', 'is_repeated', 'updated_at']
         read_only_fields = ('id', 'is_pasted', 'is_repeated', 'updated_at')
 
 

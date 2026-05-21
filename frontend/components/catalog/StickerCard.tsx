@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useRef } from 'react';
+import { Heart } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import type { Sticker } from '@/lib/stores/albumStore';
@@ -9,19 +10,23 @@ import { useInventoryStore } from '@/lib/stores/inventoryStore';
 
 type Props = {
   sticker: Sticker;
+  readonly?: boolean;
 };
 
 const LONG_PRESS_MS = 600;
 
-export default function StickerCard({ sticker }: Props) {
+export default function StickerCard({ sticker, readonly = false }: Props) {
   const count = useInventoryStore((s) => s.entries[sticker.id]?.count ?? 0);
+  const wanted = useInventoryStore((s) => s.wishlist[sticker.id] ?? false);
   const tap = useInventoryStore((s) => s.tap);
   const longPressReset = useInventoryStore((s) => s.longPressReset);
+  const toggleWishlist = useInventoryStore((s) => s.toggleWishlist);
 
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressFired = useRef(false);
 
   const startPress = () => {
+    if (readonly) return;
     longPressFired.current = false;
     longPressTimer.current = setTimeout(() => {
       longPressFired.current = true;
@@ -30,6 +35,7 @@ export default function StickerCard({ sticker }: Props) {
   };
 
   const endPress = () => {
+    if (readonly) return;
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
@@ -38,6 +44,7 @@ export default function StickerCard({ sticker }: Props) {
   };
 
   const cancelPress = () => {
+    if (readonly) return;
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
@@ -45,26 +52,29 @@ export default function StickerCard({ sticker }: Props) {
     longPressFired.current = false;
   };
 
-  const stateLabel = count === 0 ? 'missing' : count === 1 ? 'pasted' : 'repeated';
+  const stateLabel = readonly ? 'preview' : count === 0 ? 'missing' : count === 1 ? 'pasted' : 'repeated';
+  const Element = readonly ? 'div' : 'button';
 
   return (
-    <button
-      type="button"
+    <Element
+      {...(!readonly && { type: 'button' as const })}
       data-testid={`sticker-card-${sticker.id}`}
       data-state={stateLabel}
-      data-count={count}
+      data-count={readonly ? undefined : count}
+      data-readonly={readonly || undefined}
       onMouseDown={startPress}
       onMouseUp={endPress}
       onMouseLeave={cancelPress}
       onTouchStart={startPress}
       onTouchEnd={endPress}
       onTouchCancel={cancelPress}
-      aria-label={`${sticker.number} · ${sticker.name} (${stateLabel})`}
+      aria-label={`${sticker.number} · ${sticker.name}${readonly ? '' : ` (${stateLabel})`}`}
       className={cn(
         'relative flex flex-col items-center justify-between gap-2 rounded-lg border p-3 transition-all select-none',
-        count === 0 && 'border-dashed border-border bg-card opacity-60',
-        count === 1 && 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30',
-        count >= 2 && 'border-amber-500 bg-amber-50 dark:bg-amber-950/30',
+        readonly && 'border-border bg-card cursor-default',
+        !readonly && count === 0 && 'border-dashed border-border bg-card opacity-60',
+        !readonly && count === 1 && 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30',
+        !readonly && count >= 2 && 'border-amber-500 bg-amber-50 dark:bg-amber-950/30',
       )}
     >
       {sticker.is_special_edition && (
@@ -93,7 +103,7 @@ export default function StickerCard({ sticker }: Props) {
         <div className="text-sm font-medium leading-tight line-clamp-1">{sticker.name}</div>
         <div className="text-xs text-muted-foreground">{sticker.team}</div>
       </div>
-      {count > 0 && (
+      {!readonly && count > 0 && (
         <span
           data-testid="count-badge"
           className={cn(
@@ -104,6 +114,34 @@ export default function StickerCard({ sticker }: Props) {
           {count >= 2 ? `${count}×` : '✓'}
         </span>
       )}
-    </button>
+      {!readonly && (
+        <span
+          role="button"
+          tabIndex={0}
+          data-testid={`sticker-wishlist-${sticker.id}`}
+          aria-label={wanted ? 'Quitar de wishlist' : 'Añadir a wishlist'}
+          aria-pressed={wanted}
+          onClick={(e) => {
+            e.stopPropagation();
+            void toggleWishlist(sticker.id, !wanted).catch(() => undefined);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              void toggleWishlist(sticker.id, !wanted).catch(() => undefined);
+            }
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          className={cn(
+            'absolute bottom-1 right-1 inline-flex h-7 w-7 items-center justify-center rounded-full border bg-card/90 backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            wanted ? 'border-rose-400 text-rose-500' : 'border-border text-muted-foreground',
+          )}
+        >
+          <Heart className="h-4 w-4" fill={wanted ? 'currentColor' : 'none'} aria-hidden="true" />
+        </span>
+      )}
+    </Element>
   );
 }

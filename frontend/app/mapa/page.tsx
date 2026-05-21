@@ -5,14 +5,14 @@ import { useEffect, useState } from 'react';
 
 import CollectorMap from '@/components/collectors/CollectorMap';
 import LiveBadge from '@/components/presence/LiveBadge';
-import { useRequireAuth } from '@/lib/hooks/useRequireAuth';
+import { useAuthStore } from '@/lib/stores/authStore';
 import { useCollectorMapStore } from '@/lib/stores/collectorMapStore';
 
 const DEFAULT_CENTER: [number, number] = [4.65, -74.1]; // Bogotá
 const NEARBY_RADIUS_KM = 50;
 
 export default function CollectorsMapPage() {
-  const { isAuthenticated } = useRequireAuth();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const collectors = useCollectorMapStore((s) => s.entries);
   const loading = useCollectorMapStore((s) => s.loading);
@@ -22,9 +22,8 @@ export default function CollectorsMapPage() {
   const [geoError, setGeoError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
     void fetchCollectors().catch(() => undefined);
-  }, [isAuthenticated, fetchCollectors]);
+  }, [fetchCollectors]);
 
   const useMyLocation = () => {
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
@@ -43,8 +42,6 @@ export default function CollectorsMapPage() {
     );
   };
 
-  if (!isAuthenticated) return null;
-
   return (
     <main className="max-w-5xl mx-auto px-4 py-8 space-y-6">
       <header className="space-y-1">
@@ -54,15 +51,30 @@ export default function CollectorsMapPage() {
         </p>
       </header>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={useMyLocation}
-          data-testid="use-my-location"
-          className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+      {!isAuthenticated && (
+        <div
+          data-testid="map-anon-cta"
+          className="rounded-lg border border-border bg-accent/40 px-4 py-3 text-sm"
         >
-          Usar mi ubicación (radio {NEARBY_RADIUS_KM} km)
-        </button>
+          Estás viendo el mapa público.{' '}
+          <Link href="/sign-up" className="font-medium underline text-primary">
+            Crea tu cuenta
+          </Link>{' '}
+          para ver coleccionistas cerca de ti y filtrar por radio.
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={useMyLocation}
+            data-testid="use-my-location"
+            className="rounded-md border border-border px-3 py-2 text-sm hover:bg-muted"
+          >
+            Usar mi ubicación (radio {NEARBY_RADIUS_KM} km)
+          </button>
+        )}
         <button
           type="button"
           onClick={() => { setCenter(DEFAULT_CENTER); void fetchCollectors().catch(() => undefined); }}

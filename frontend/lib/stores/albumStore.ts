@@ -43,6 +43,18 @@ type StickerFilters = {
   radius_km?: number;
 };
 
+export type TeamProgress = {
+  team: string;
+  owned: number;
+  total: number;
+  pct: number;
+};
+
+export type AlbumProgress = {
+  overall: { owned: number; total: number; pct: number };
+  by_team: TeamProgress[];
+};
+
 type AlbumState = {
   albums: Album[];
   albumsLoaded: boolean;
@@ -51,10 +63,13 @@ type AlbumState = {
   stickersLoaded: boolean;
   isLoading: boolean;
   error: string | null;
+  progress: AlbumProgress | null;
+  progressLoaded: boolean;
 
   fetchAlbums: () => Promise<void>;
   fetchAlbum: (slug: string) => Promise<void>;
   fetchStickers: (slug: string, filters?: StickerFilters) => Promise<void>;
+  fetchProgress: (slug: string) => Promise<void>;
   searchStickers: (slug: string, query: string) => Promise<Sticker[]>;
   clear: () => void;
 };
@@ -67,6 +82,8 @@ export const useAlbumStore = create<AlbumState>((set) => ({
   stickersLoaded: false,
   isLoading: false,
   error: null,
+  progress: null,
+  progressLoaded: false,
 
   fetchAlbums: async () => {
     set({ isLoading: true, error: null });
@@ -111,6 +128,11 @@ export const useAlbumStore = create<AlbumState>((set) => ({
     return res.data?.results ?? res.data ?? [];
   },
 
+  fetchProgress: async (slug) => {
+    const res = await api.get(`albums/${slug}/progress/`);
+    set({ progress: res.data, progressLoaded: true });
+  },
+
   clear: () =>
     set({
       albums: [],
@@ -119,5 +141,7 @@ export const useAlbumStore = create<AlbumState>((set) => ({
       stickers: [],
       stickersLoaded: false,
       error: null,
+      progress: null,
+      progressLoaded: false,
     }),
 }));

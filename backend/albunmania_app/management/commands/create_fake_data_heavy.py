@@ -41,8 +41,8 @@ CITIES = [
 
 # Realistic-sounding Colombian advertisers for AdCampaigns.
 ADVERTISERS = [
-    'Postobón', 'Bavaria', 'Tigo', 'Bancolombia', 'Avianca',
-    'Falabella', 'Movistar', 'Davivienda', 'Rappi', 'Claro',
+    'Refresconia', 'CafetalCo', 'Andinia Telecom', 'BancaCromo', 'AeroCromo',
+    'Tropimarket', 'Conectia', 'CajaSticker', 'Pidalo', 'OptimaTV',
 ]
 
 REVIEW_TAGS_POSITIVE = ['puntual', 'cromos_buen_estado', 'buena_comunicacion', 'amable', 'ubicacion_facil']
@@ -617,22 +617,22 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------
     def _seed_sponsors(self):
         Sponsor.objects.update_or_create(
-            brand_name='Coca-Cola',
+            brand_name='Mundialitos',
             defaults={
-                'logo_url': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Coca-Cola_logo.svg/240px-Coca-Cola_logo.svg.png',
-                'primary_color': '#F40000',
-                'secondary_color': '#FFFFFF',
-                'message_text': 'Patrocinador oficial del intercambio',
+                'logo_url': '/sponsors/mundialitos.svg',
+                'primary_color': '#0066CC',
+                'secondary_color': '#FFD400',
+                'message_text': 'Tu álbum vive aquí',
                 'active_from': timezone.now() - timedelta(days=1),
                 'active_until': timezone.now() + timedelta(days=120),
                 'contract_amount': Decimal('250000000'),
             },
         )
-        for brand, days_ago_end in (('Bavaria', 30), ('Bancolombia', 90)):
+        for brand, slug, days_ago_end in (('AlbumStar', 'albumstar', 30), ('Stickaroo', 'stickaroo', 90)):
             Sponsor.objects.update_or_create(
                 brand_name=brand,
                 defaults={
-                    'logo_url': f'https://placehold.co/240x80/0a0a0a/fff?text={brand}',
+                    'logo_url': f'/sponsors/{slug}.svg',
                     'primary_color': '#101010',
                     'secondary_color': '#FFFFFF',
                     'message_text': f'{brand} acompañó la fase previa.',

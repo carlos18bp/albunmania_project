@@ -30,6 +30,7 @@ class UserSticker(models.Model):
         related_name='owners',
     )
     count = models.PositiveIntegerField(_('count'), default=0)
+    wanted = models.BooleanField(_('wanted'), default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -58,3 +59,7 @@ class UserSticker(models.Model):
     @property
     def is_repeated(self) -> bool:
         return self.count >= 2
+
+    @property
+    def is_wanted(self) -> bool:
+        return self.wanted

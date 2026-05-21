@@ -20,6 +20,7 @@ export default function CatalogPage() {
   const fetchAlbum = useAlbumStore((s) => s.fetchAlbum);
   const fetchStickers = useAlbumStore((s) => s.fetchStickers);
   const fetchInventory = useInventoryStore((s) => s.fetch);
+  const fetchWishlist = useInventoryStore((s) => s.fetchWishlist);
   const profile = useAuthStore((s) => s.profile);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
@@ -39,8 +40,11 @@ export default function CatalogPage() {
   useEffect(() => {
     if (!slug) return;
     void fetchAlbum(slug);
-    void fetchInventory(slug);
-  }, [slug, fetchAlbum, fetchInventory]);
+    if (isAuthenticated) {
+      void fetchInventory(slug);
+      void fetchWishlist(slug).catch(() => undefined);
+    }
+  }, [slug, fetchAlbum, fetchInventory, fetchWishlist, isAuthenticated]);
 
   useEffect(() => {
     if (!slug) return;
@@ -74,13 +78,23 @@ export default function CatalogPage() {
       </section>
 
       <section>
-        <StickerGrid stickers={stickers} isLoading={isLoading} />
+        <StickerGrid stickers={stickers} isLoading={isLoading} readonly={!isAuthenticated} />
       </section>
 
-      <p className="mt-6 text-xs text-muted-foreground">
-        Toca un cromo para marcarlo (1 ✓), tócalo otra vez para repetidos (2×, 3×…). Mantén
-        presionado para borrar.
-      </p>
+      {isAuthenticated ? (
+        <p className="mt-6 text-xs text-muted-foreground">
+          Toca un cromo para marcarlo (1 ✓), tócalo otra vez para repetidos (2×, 3×…). Mantén
+          presionado para borrar.
+        </p>
+      ) : (
+        <p className="mt-6 text-sm text-muted-foreground">
+          Estás viendo el catálogo en modo lectura.{' '}
+          <a href="/sign-up" className="font-medium underline text-primary">
+            Crea tu cuenta
+          </a>{' '}
+          para marcar cuáles tienes y armar tu wishlist.
+        </p>
+      )}
     </main>
   );
 }
